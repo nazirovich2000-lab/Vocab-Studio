@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { Shell } from './components/Shell';
 import { Toast } from './components/Toast';
 import { VOCAB_BOOK, CORE_WORDS, getSetIndices } from './data';
@@ -9,6 +10,15 @@ import {
   getInitialTheme,
   recordStudyTick,
 } from './lib/storage';
+import {
+  fetchRemoteStreak,
+  isSupabaseConfigured,
+  mergeStreakState,
+  pushRemoteStreak,
+  signInWithGoogle,
+  signOutSupabase,
+  supabase,
+} from './lib/supabase';
 import {
   FlashcardLaunch,
   GeneralWord,
@@ -71,6 +81,11 @@ export default function App() {
   const [streak, setStreak] = useState<number>(() => computeStreak(LS.get<StreakData>('sd', {})));
   const [streakHistory, setStreakHistory] = useState<string[]>(() => LS.get<string[]>('sh', []));
 
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const syncedUserRef = useRef<string | null>(null);
+
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -93,14 +108,107 @@ export default function App() {
     };
   }, []);
 
+  const syncStreakForUser = useCallback(async (user: User) => {
+    if (syncedUserRef.current === user.id) return;
+    syncedUserRef.current = user.id;
+
+    const localSd = LS.get<StreakData>('sd', {});
+    const localSh = LS.get<string[]>('sh', []);
+    const remote = await fetchRemoteStreak(user.id);
+
+    if (!remote) {
+      if (localSd.l || localSd.c || localSh.length > 0) {
+        await pushRemoteStreak(user.id, localSd, localSh);
+      }
+      return;
+    }
+
+    const merged = mergeStreakState(localSd, localSh, remote.sd, remote.sh);
+    LS.set('sd', merged.sd);
+    LS.set('sh', merged.sh);
+    setStreak(computeStreak(merged.sd));
+    setStreakHistory(merged.sh);
+
+    if (merged.localIsNewer) {
+      await pushRemoteStreak(user.id, merged.sd, merged.sh);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const user = data.session?.user ?? null;
+        setAuthUser(user);
+        if (user) {
+          void syncStreakForUser(user);
+        }
+      })
+      .catch(() => {
+        // Keep localStorage fallback silently on network issues
+      });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      const user = session?.user ?? null;
+      setAuthUser(user);
+      setAuthError(null);
+      if (user) {
+        if (event === 'SIGNED_IN') {
+          syncedUserRef.current = null;
+        }
+        void syncStreakForUser(user);
+      } else {
+        syncedUserRef.current = null;
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, [syncStreakForUser]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    const res = await signInWithGoogle();
+    setAuthBusy(false);
+    if (!res.ok) {
+      setAuthError(res.error ?? 'Could not sign in with Google.');
+      showToast(isSupabaseConfigured ? 'Google sign-in failed.' : 'Supabase key not set yet.');
+    }
+  }, [showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    const res = await signOutSupabase();
+    setAuthBusy(false);
+    if (!res.ok) {
+      setAuthError(res.error ?? 'Could not sign out.');
+      return;
+    }
+    setAuthUser(null);
+    syncedUserRef.current = null;
+    showToast('Signed out. Local progress is still saved.');
+  }, [showToast]);
+
   const triggerStudyTick = useCallback(() => {
     const res = recordStudyTick();
     setStreak(res.streak);
     if (res.unlockedToday) {
-      setStreakHistory(LS.get<string[]>('sh', []));
+      setStreakHistory(res.streakHistory);
       showToast(`Streak extended to ${res.streak} ${res.streak === 1 ? 'day' : 'days'}.`);
     }
-  }, [showToast]);
+    if (authUser) {
+      void pushRemoteStreak(authUser.id, res.streakData, res.streakHistory);
+    }
+  }, [showToast, authUser]);
 
   const handleSelectTab = (tab: TabId) => {
     setFlashcardLaunch(null);
@@ -471,6 +579,12 @@ export default function App() {
             bestSat={bestSat}
             bestGeneral={bestGeneral}
             streak={streak}
+            authUser={authUser}
+            authConfigured={isSupabaseConfigured}
+            authBusy={authBusy}
+            authError={authError}
+            onGoogleSignIn={handleGoogleSignIn}
+            onSignOut={handleSignOut}
             onUpdateName={handleUpdateName}
             onUpdateGoal={handleUpdateGoal}
             onUpdateAvatar={handleUpdateAvatar}

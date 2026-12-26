@@ -1,23 +1,24 @@
 # SAT Vocab Studio
 
-Flashcards, a roadmap, reading passages with quizzes, grammar drills and 60-second sprint games for SAT vocabulary.
-Everything is a static website: all words, passages and articles are stored in `src/data/*.json`, and progress is saved
-in your browser (`localStorage`). No server, no API keys, no AI calls.
+Flashcards, roadmap, reading passages with quizzes, grammar drills and 60-second sprint games.
+Static website (React + Vite). Content lives in `src/data/*.json`; progress is saved in the browser, and
+signed-in users sync their streak through Supabase.
 
-## Run on your computer
+## Run locally
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # outputs the website to dist/
+cp .env.example .env.local   # add your Supabase anon key
+npm run dev                  # http://localhost:3000
 ```
 
-## Put it online for free (GitHub Pages)
-1. Create a new repository on GitHub and upload all files from this folder (keep the `.github` folder).
-2. In the repository open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to the `main` branch. After about a minute your site is at `https://<your-username>.github.io/<repository-name>/`.
+## Deploy (GitHub Pages)
+1. Repo **Settings → Pages → Source: GitHub Actions**.
+2. Repo **Settings → Secrets and variables → Actions → New repository secret**: name `VITE_SUPABASE_ANON_KEY`, value = anon/public key from Supabase (Project Settings → API).
+3. Push to `main`. The workflow builds and publishes the site.
 
-## Edit the content
-- Words and sets: `src/data/vocabData.json`
-- Reading passages and quizzes: `src/data/passagesData.json`
-- Articles: `src/data/articlesData.json`
-- Grammar questions: `src/data/grammarData.json`
+## Google sign-in checklist
+- Supabase → Authentication → Providers → Google: enabled, with Client ID and Secret from Google Cloud.
+- Google Cloud → OAuth client (Web): Authorized redirect URI `https://hkgtojaobulpahmnzaik.supabase.co/auth/v1/callback`; Authorized JavaScript origins `https://www.vocabstudio.live`.
+- Google Cloud → OAuth consent screen: set **Publishing status = In production** (otherwise only listed test users can sign in).
+- Supabase → Authentication → URL Configuration: Site URL `https://www.vocabstudio.live`; Redirect URLs: `https://www.vocabstudio.live/**` and `https://vocabstudio.live/**`.
+- Test on the live site, not inside the AI Studio preview (Google blocks sign-in inside embedded frames).

@@ -77,7 +77,12 @@ export const DAY_NAMES = [
   'Sunday',
 ];
 
-export function recordStudyTick(): { streak: number; unlockedToday: boolean } {
+export function recordStudyTick(): {
+  streak: number;
+  unlockedToday: boolean;
+  streakData: StreakData;
+  streakHistory: string[];
+} {
   const sd = LS.get<StreakData>('sd', {});
   const t = todayKey();
   const next: StreakData = { ...sd };
@@ -87,18 +92,23 @@ export function recordStudyTick(): { streak: number; unlockedToday: boolean } {
   }
   next.c = (next.c || 0) + 1;
   let unlockedToday = false;
+  let hist = LS.get<string[]>('sh', []);
   if (next.c === 5 && next.l !== t) {
     next.n = next.l === yesterdayKey() ? (next.n || 0) + 1 : 1;
     next.l = t;
     unlockedToday = true;
-    const hist = LS.get<string[]>('sh', []);
     if (!hist.includes(t)) {
-      hist.push(t);
-      LS.set('sh', hist.slice(-90));
+      hist = [...hist, t].slice(-90);
+      LS.set('sh', hist);
     }
   }
   LS.set('sd', next);
-  return { streak: computeStreak(next), unlockedToday };
+  return {
+    streak: computeStreak(next),
+    unlockedToday,
+    streakData: next,
+    streakHistory: hist,
+  };
 }
 
 export function applyTheme(theme: ThemeMode): void {

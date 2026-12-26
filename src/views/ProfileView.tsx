@@ -1,6 +1,31 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Moon, RotateCcw, Sun } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import { Camera, Cloud, LogOut, Moon, RotateCcw, Sun } from 'lucide-react';
+import { sanitizeSafeHttpUrl } from '../lib/supabase';
 import { ThemeMode } from '../types';
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
 
 interface ProfileViewProps {
   userName: string;
@@ -12,6 +37,12 @@ interface ProfileViewProps {
   bestSat: number;
   bestGeneral: number;
   streak: number;
+  authUser: User | null;
+  authConfigured: boolean;
+  authBusy: boolean;
+  authError: string | null;
+  onGoogleSignIn: () => void;
+  onSignOut: () => void;
   onUpdateName: (name: string) => void;
   onUpdateGoal: (goal: string) => void;
   onUpdateAvatar: (dataUrl: string) => void;
@@ -29,6 +60,12 @@ export function ProfileView({
   bestSat,
   bestGeneral,
   streak,
+  authUser,
+  authConfigured,
+  authBusy,
+  authError,
+  onGoogleSignIn,
+  onSignOut,
   onUpdateName,
   onUpdateGoal,
   onUpdateAvatar,
@@ -43,6 +80,12 @@ export function ProfileView({
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
+
+  const authAvatarUrl = sanitizeSafeHttpUrl(authUser?.user_metadata?.avatar_url);
+  const authDisplayName =
+    typeof authUser?.user_metadata?.full_name === 'string' && authUser.user_metadata.full_name.trim()
+      ? authUser.user_metadata.full_name.trim()
+      : authUser?.email ?? 'Google Account';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -180,6 +223,91 @@ export function ProfileView({
         </div>
       </section>
 
+      {/* Account & Streak Sync */}
+      <section className="sticker-card p-6 sm:p-7 space-y-4 border-[var(--sky-border)]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-white/20 bg-[var(--sky)] text-[var(--sky-ink)] shadow-[0_4px_0_var(--sky-lip)]">
+              <Cloud className="h-5 w-5" strokeWidth={2.4} />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="font-display text-[21px] font-extrabold leading-tight text-[var(--text-primary)]">
+                Streak Sync
+              </h2>
+              <p className="text-[13.5px] text-[var(--text-secondary)]">
+                {authUser
+                  ? 'Your daily streak syncs automatically and stays backed up on this device.'
+                  : 'Sign in with Google to back up your streak across devices. Local progress stays saved either way.'}
+              </p>
+            </div>
+          </div>
+
+          {authUser ? (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={onSignOut}
+              className="btn-tactile btn-surface inline-flex h-[46px] shrink-0 items-center justify-center gap-2 px-5 text-[14px] disabled:opacity-50 whitespace-nowrap"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={2.3} />
+              <span>{authBusy ? 'Signing out...' : 'Sign out'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={onGoogleSignIn}
+              className="btn-tactile inline-flex h-[48px] shrink-0 items-center justify-center gap-2.5 border-2 border-[#E4DEC9] bg-white px-5 text-[14.5px] text-[#1F1A24] shadow-[0_4px_0_#C8BEA8] hover:bg-[#FAF7F0] active:shadow-[0_1px_0_#C8BEA8] disabled:opacity-50 whitespace-nowrap"
+            >
+              <GoogleMark />
+              <span>{authBusy ? 'Connecting...' : 'Sign in with Google'}</span>
+            </button>
+          )}
+        </div>
+
+        {authUser && (
+          <div className="flex flex-wrap items-center gap-3 rounded-[16px] border-2 border-[var(--mint-border)] bg-[var(--mint-soft)] px-4 py-3">
+            {authAvatarUrl ? (
+              <img
+                src={authAvatarUrl}
+                alt={authDisplayName}
+                className="h-9 w-9 rounded-full border-2 border-[var(--mint)] object-cover"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--mint)] text-[14px] font-extrabold text-[var(--mint-ink)]">
+                {authDisplayName.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-extrabold text-[var(--text-primary)]">
+                {authDisplayName}
+              </p>
+              {authUser.email && authDisplayName !== authUser.email && (
+                <p className="truncate text-[12.5px] font-medium text-[var(--text-secondary)]">
+                  {authUser.email}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {authError && (
+          <p
+            role="alert"
+            className="rounded-[14px] border-2 border-[var(--coral-border)] bg-[var(--coral-soft)] px-4 py-2.5 text-[13px] font-bold text-[var(--coral)]"
+          >
+            {authError}
+          </p>
+        )}
+
+        {!authUser && !authConfigured && !authError && (
+          <p className="text-[12.5px] font-semibold text-[var(--text-muted)]">
+            Running in local-only mode until Supabase is connected.
+          </p>
+        )}
+      </section>
+
       {/* Colorful 2x3 Stats Sticker Grid */}
       <section className="space-y-3">
         <h2 className="font-display text-[22px] font-extrabold text-[var(--text-primary)]">
@@ -286,7 +414,9 @@ export function ProfileView({
       </section>
 
       <p className="text-[12.5px] font-bold text-[var(--text-muted)]">
-        Everything stays saved right here on your device.
+        {authUser
+          ? 'Streak syncs with your Google account and stays saved on this device.'
+          : 'Everything stays saved right here on your device.'}
       </p>
     </div>
   );
