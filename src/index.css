@@ -1,0 +1,475 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root,
+:root[data-theme="dark"] {
+  /* Warm twilight arcade cabinet base */
+  --bg-canvas: #15121B;
+  --bg-canvas-deep: #0F0D14;
+  --bg-surface: #1F1B28;
+  --bg-elevated: #282234;
+  --bg-hover: #322B41;
+  --bg-paper: #FFF6E5;
+  --ink-paper: #231C2E;
+
+  --border-hairline: rgba(255, 240, 214, 0.11);
+  --border-strong: rgba(255, 240, 214, 0.22);
+  --lip-neutral: #0E0B13;
+
+  --text-primary: #FFF7EB;
+  --text-secondary: #C8BFD6;
+  --text-muted: #9287A6;
+
+  /* Curated Sunday-arcade + sticker color pairs */
+  --mango: #FFB830;
+  --mango-hover: #FFC552;
+  --mango-lip: #B87206;
+  --mango-ink: #1F1604;
+  --mango-soft: rgba(255, 184, 48, 0.14);
+  --mango-border: rgba(255, 184, 48, 0.48);
+
+  --mint: #34D399;
+  --mint-lip: #147A56;
+  --mint-ink: #072217;
+  --mint-soft: rgba(52, 211, 153, 0.14);
+  --mint-border: rgba(52, 211, 153, 0.45);
+
+  --coral: #FF6B7A;
+  --coral-lip: #AD2D40;
+  --coral-ink: #29060C;
+  --coral-soft: rgba(255, 107, 122, 0.14);
+  --coral-border: rgba(255, 107, 122, 0.45);
+
+  --sky: #55B4FF;
+  --sky-lip: #1B63AD;
+  --sky-ink: #061A2E;
+  --sky-soft: rgba(85, 180, 255, 0.14);
+  --sky-border: rgba(85, 180, 255, 0.45);
+
+  --grape: #B692FF;
+  --grape-lip: #5D3BB0;
+  --grape-soft: rgba(182, 146, 255, 0.14);
+  --grape-border: rgba(182, 146, 255, 0.42);
+
+  /* Semantic aliases for existing views */
+  --accent-amber: var(--mango);
+  --accent-amber-hover: var(--mango-hover);
+  --accent-amber-soft: var(--mango-soft);
+  --accent-amber-border: var(--mango-border);
+  --accent-amber-ink: var(--mango-ink);
+  --status-emerald: var(--mint);
+  --status-emerald-soft: var(--mint-soft);
+  --status-emerald-border: var(--mint-border);
+  --status-crimson: var(--coral);
+  --status-crimson-soft: var(--coral-soft);
+  --status-crimson-border: var(--coral-border);
+
+  --highlight-bg: rgba(255, 184, 48, 0.28);
+  --highlight-ink: #FFE29E;
+  --mark-user-bg: rgba(85, 180, 255, 0.28);
+  --mark-user-ink: #DCEFFF;
+  --shadow-sticker: 0 6px 0 rgba(10, 8, 14, 0.55);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  /* Warm sticker-notebook cream paper */
+  --bg-canvas: #FBF6EC;
+  --bg-canvas-deep: #F1E8D8;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F5EEE0;
+  --bg-hover: #EDE3D0;
+  --bg-paper: #231C2E;
+  --ink-paper: #FFF7EB;
+
+  --border-hairline: rgba(35, 28, 46, 0.12);
+  --border-strong: rgba(35, 28, 46, 0.22);
+  --lip-neutral: #D8CEBC;
+
+  --text-primary: #201929;
+  --text-secondary: #594F68;
+  --text-muted: #7F7490;
+
+  --mango: #FBB324;
+  --mango-hover: #F5A30A;
+  --mango-lip: #C47D04;
+  --mango-ink: #241803;
+  --mango-soft: rgba(251, 179, 36, 0.18);
+  --mango-border: rgba(196, 125, 4, 0.48);
+
+  --mint: #1FB981;
+  --mint-lip: #127E56;
+  --mint-ink: #FFFFFF;
+  --mint-soft: rgba(31, 185, 129, 0.14);
+  --mint-border: rgba(18, 126, 86, 0.42);
+
+  --coral: #F25064;
+  --coral-lip: #B0263A;
+  --coral-ink: #FFFFFF;
+  --coral-soft: rgba(242, 80, 100, 0.14);
+  --coral-border: rgba(176, 38, 58, 0.4);
+
+  --sky: #2B95EB;
+  --sky-lip: #165D9E;
+  --sky-ink: #FFFFFF;
+  --sky-soft: rgba(43, 149, 235, 0.14);
+  --sky-border: rgba(22, 93, 158, 0.4);
+
+  --grape: #7E57DF;
+  --grape-lip: #4F2FA8;
+  --grape-soft: rgba(126, 87, 223, 0.12);
+  --grape-border: rgba(126, 87, 223, 0.38);
+
+  --accent-amber: var(--mango);
+  --accent-amber-hover: var(--mango-hover);
+  --accent-amber-soft: var(--mango-soft);
+  --accent-amber-border: var(--mango-border);
+  --accent-amber-ink: var(--mango-ink);
+  --status-emerald: #179667;
+  --status-emerald-soft: var(--mint-soft);
+  --status-emerald-border: var(--mint-border);
+  --status-crimson: #D1344A;
+  --status-crimson-soft: var(--coral-soft);
+  --status-crimson-border: var(--coral-border);
+
+  --highlight-bg: #FFE082;
+  --highlight-ink: #2A1E04;
+  --mark-user-bg: #BFE2FF;
+  --mark-user-ink: #0E3459;
+  --shadow-sticker: 0 5px 0 rgba(35, 28, 46, 0.12);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: 24px;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(circle at 1px 1px, var(--border-hairline) 1px, transparent 0);
+    background-size: 28px 28px;
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  a:focus-visible,
+  [tabindex="0"]:focus-visible {
+    outline: 3px solid var(--mango);
+    outline-offset: 2px;
+  }
+}
+
+.font-display,
+.font-editorial {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Tactile Arcade Pressable Buttons */
+  .btn-tactile {
+    position: relative;
+    border-radius: 16px;
+    font-weight: 800;
+    transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.08s ease, background-color 0.15s ease;
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: translateY(4px);
+  }
+
+  .btn-mango {
+    background-color: var(--mango);
+    color: var(--mango-ink);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 5px 0 var(--mango-lip);
+  }
+  .btn-mango:hover:not(:disabled) {
+    background-color: var(--mango-hover);
+  }
+  .btn-mango:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--mango-lip);
+  }
+
+  .btn-mint {
+    background-color: var(--mint);
+    color: var(--mint-ink);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 5px 0 var(--mint-lip);
+  }
+  .btn-mint:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--mint-lip);
+  }
+
+  .btn-coral {
+    background-color: var(--coral);
+    color: var(--coral-ink);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 5px 0 var(--coral-lip);
+  }
+  .btn-coral:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--coral-lip);
+  }
+
+  .btn-sky {
+    background-color: var(--sky);
+    color: var(--sky-ink);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 5px 0 var(--sky-lip);
+  }
+  .btn-sky:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--sky-lip);
+  }
+
+  .btn-surface {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 2px solid var(--border-strong);
+    box-shadow: 0 4px 0 var(--lip-neutral);
+  }
+  .btn-surface:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+  }
+  .btn-surface:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--lip-neutral);
+  }
+
+  /* Sticker Card Elevation */
+  .sticker-card {
+    border-radius: 22px;
+    border: 2px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-sticker);
+  }
+
+  .sticker-press {
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, border-color 0.15s ease;
+  }
+  .sticker-press:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .sticker-press:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(10, 8, 14, 0.45);
+  }
+}
+
+/* Flashcard 3D flip */
+.card-stage {
+  perspective: 1400px;
+}
+
+.card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.48s cubic-bezier(0.34, 1.32, 0.5, 1);
+}
+
+.card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Editorial passage highlighting */
+.editorial-passage mark {
+  background-color: var(--highlight-bg);
+  color: var(--highlight-ink);
+  border-radius: 6px;
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.editorial-passage.no-highlight mark {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+  font-weight: inherit;
+}
+
+.editorial-passage .user-highlight {
+  background-color: var(--mark-user-bg);
+  color: var(--mark-user-ink);
+  border-radius: 5px;
+  padding: 0 3px;
+  cursor: pointer;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Playful bounce & arrival animations */
+@keyframes stickerEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.quiet-enter {
+  animation: stickerEnter 0.24s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+@keyframes navBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14) rotate(-3deg); }
+  75% { transform: scale(0.96) rotate(1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.nav-pop {
+  animation: navBounce 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+/* Slot Machine Celebratory Pop + Confetti Burst */
+@keyframes jackpotPop {
+  0% { transform: scale(0.88); }
+  45% { transform: scale(1.06) rotate(-0.8deg); }
+  72% { transform: scale(0.98) rotate(0.5deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.jackpot-pop {
+  animation: jackpotPop 0.48s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+@keyframes reelTick {
+  0% { transform: translateY(-18px); opacity: 0.72; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.reel-tick-fast {
+  animation: reelTick 0.065s ease-out;
+  filter: blur(0.6px);
+}
+
+.reel-tick-slow {
+  animation: reelTick 0.16s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+@keyframes confettiPop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.5) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 60px), var(--ty, -60px)) scale(1.1) rotate(var(--rot, 180deg));
+  }
+}
+
+.confetti-bit {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: confettiPop 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes railPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 48, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 184, 48, 0); }
+}
+
+.rail-glow {
+  animation: railPulse 0.9s ease-out;
+}
+
+/* Slot Drum curved lighting */
+.slot-drum {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 9, 18, 0.65) 0%,
+    rgba(32, 26, 44, 0.25) 26%,
+    rgba(42, 34, 58, 0.18) 50%,
+    rgba(32, 26, 44, 0.25) 74%,
+    rgba(12, 9, 18, 0.65) 100%
+  );
+}
+
+:root[data-theme="light"] .slot-drum {
+  background: linear-gradient(
+    180deg,
+    rgba(35, 28, 46, 0.16) 0%,
+    rgba(255, 255, 255, 0) 28%,
+    rgba(255, 255, 255, 0) 72%,
+    rgba(35, 28, 46, 0.16) 100%
+  );
+}
+
+/* Washi tape sticker strip */
+.washi-tape {
+  position: absolute;
+  top: -10px;
+  left: 24px;
+  width: 68px;
+  height: 18px;
+  border-radius: 3px;
+  background: rgba(255, 184, 48, 0.65);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-inner,
+  .quiet-enter,
+  .nav-pop,
+  .jackpot-pop,
+  .reel-tick-fast,
+  .reel-tick-slow,
+  .confetti-bit,
+  .rail-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}
