@@ -22,6 +22,7 @@ import {
   IDIOMS_QUIZ,
 } from '../data';
 import { formatQuestion, parseUnderlinedText } from '../lib/utils';
+import { LS } from '../lib/storage';
 import { DifficultyLevel, FormattedQuestion, RawQuestion } from '../types';
 
 interface GrammarViewProps {
@@ -75,6 +76,15 @@ function getLevelIcon(level: DifficultyLevel) {
   }
 }
 
+const PART_SIZE = 10;
+function getParts(sectionId: number, level: DifficultyLevel) {
+  const n = getRawQuestions(sectionId, level).length;
+  const starts: number[] = [];
+  for (let i = 0; i < n; i += PART_SIZE) starts.push(i);
+  if (starts.length > 1 && n - starts[starts.length - 1] < 5) starts.pop();
+  return starts.map((st, i) => ({ start: st, end: i === starts.length - 1 ? n : starts[i + 1] }));
+}
+
 function getRawQuestions(sectionId: number, level: DifficultyLevel): RawQuestion[] {
   if (sectionId === 0) return IDIOMS_QUIZ[level] ?? [];
   if (sectionId === 5) return EXAM_PREP[level] ?? [];
@@ -89,14 +99,23 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [partLevel, setPartLevel] = useState<DifficultyLevel | null>(null);
+  const [selectedPart, setSelectedPart] = useState<number | null>(null);
 
   const selectedSection = useMemo(
     () => GRAMMAR_SECTIONS.find((s) => s.id === selectedSectionId) ?? null,
     [selectedSectionId],
   );
 
-  const startQuiz = (secId: number, lvl: DifficultyLevel) => {
-    const raw = getRawQuestions(secId, lvl);
+  const startQuiz = (secId: number, lvl: DifficultyLevel, part: number | null = null) => {
+    const all = getRawQuestions(secId, lvl);
+    let raw = all;
+    if (part === -1) raw = [...all].sort(() => Math.random() - 0.5).slice(0, 20);
+    else if (part !== null) {
+      const pp = getParts(secId, lvl)[part];
+      if (pp) raw = all.slice(pp.start, pp.end);
+    }
+    setSelectedPart(part);
     const formatted = raw.map(formatQuestion);
     setSelectedSectionId(secId);
     setSelectedLevel(lvl);
@@ -118,6 +137,15 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
 
   const handleNext = () => {
     if (currentIdx + 1 >= questions.length) {
+      if (selectedSectionId !== null && selectedLevel && selectedPart !== null && selectedPart >= 0) {
+        const key = `${selectedSectionId}:${selectedLevel}:${selectedPart}`;
+        const pct = Math.round((score / questions.length) * 100);
+        const best = LS.get<Record<string, number>>('grammarBest', {});
+        if ((best[key] ?? -1) < pct) {
+          best[key] = pct;
+          LS.set('grammarBest', best);
+        }
+      }
       setFinished(true);
     } else {
       setCurrentIdx((i) => i + 1);
@@ -272,7 +300,7 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => startQuiz(selectedSection.id, selectedLevel)}
+                  onClick={() => startQuiz(selectedSection.id, selectedLevel, selectedPart)}
                   className="btn-tactile btn-mango inline-flex h-[46px] items-center gap-2 px-6 text-[14.5px]"
                 >
                   <RotateCcw className="h-4 w-4" strokeWidth={2.4} />
@@ -282,6 +310,7 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
                   type="button"
                   onClick={() => {
                     setSelectedLevel(null);
+                    setPartLevel(null);
                     setSelectedSectionId(null);
                   }}
                   className="btn-tactile btn-surface h-[46px] px-5 text-[14px]"
@@ -291,6 +320,66 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
               </div>
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  // Part Picker View
+  if (selectedSection && partLevel) {
+    const lt = LEVEL_THEMES[partLevel];
+    const parts = getParts(selectedSection.id, partLevel);
+    const best = LS.get<Record<string, number>>('grammarBest', {});
+    const lvlLabel = GRAMMAR_LEVELS.find((l) => l.id === partLevel)?.label ?? partLevel;
+    return (
+      <div className="quiet-enter mx-auto max-w-[760px] space-y-6">
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setPartLevel(null)}
+            className="btn-tactile btn-surface inline-flex h-9 items-center gap-1.5 px-3 text-[13px]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.4} />
+            <span>{selectedSection.title}</span>
+          </button>
+          <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold leading-tight text-[var(--text-primary)]">
+            {lvlLabel} · choose a part
+          </h1>
+          <p className="text-[14px] font-medium text-[var(--text-secondary)]">
+            {parts.length} parts of about {PART_SIZE} questions. Your best score is saved on each part.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => startQuiz(selectedSection.id, partLevel, -1)}
+          className="btn-tactile btn-mango inline-flex h-[46px] items-center gap-2 px-6 text-[14.5px]"
+        >
+          <span>🎲 Random 20 from all</span>
+        </button>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {parts.map((p, i) => {
+            const b = best[`${selectedSection.id}:${partLevel}:${i}`];
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => startQuiz(selectedSection.id, partLevel, i)}
+                className="sticker-card sticker-press flex flex-col gap-1 p-4 text-left"
+                style={{ borderColor: lt.border }}
+              >
+                <span className="font-display text-[18px] font-extrabold text-[var(--text-primary)]">Part {i + 1}</span>
+                <span className="text-[12.5px] font-medium text-[var(--text-secondary)]">
+                  Questions {p.start + 1}–{p.end}
+                </span>
+                <span
+                  className="tabular-nums mt-1 inline-block w-fit rounded-full border px-2 py-0.5 text-[11.5px] font-extrabold"
+                  style={{ backgroundColor: lt.soft, borderColor: lt.border, color: lt.bg }}
+                >
+                  {b === undefined ? 'Not done' : `Best ${b}%`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     );
@@ -356,7 +445,7 @@ export function GrammarView({ onStudyTick }: GrammarViewProps) {
               <button
                 key={lvl.id}
                 type="button"
-                onClick={() => startQuiz(selectedSection.id, lvl.id)}
+                onClick={() => setPartLevel(lvl.id)}
                 className="sticker-card sticker-press group w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
                 style={{ borderColor: lt.border }}
               >
