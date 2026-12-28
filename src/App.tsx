@@ -18,6 +18,7 @@ import {
   signInWithGoogle,
   signOutSupabase,
   supabase,
+  isOwnerUser,
 } from './lib/supabase';
 import {
   FlashcardLaunch,
@@ -40,6 +41,9 @@ import { GrammarView } from './views/GrammarView';
 import { GamesView } from './views/GamesView';
 import { TasksView } from './views/TasksView';
 import { ProfileView } from './views/ProfileView';
+import { FeedbackModal } from './components/FeedbackModal';
+import { CreatorApp } from './creator/CreatorApp';
+import { CreatorSection, creatorHash, parseCreatorHash } from './lib/creatorRoute';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -83,6 +87,11 @@ export default function App() {
 
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [creatorSection, setCreatorSection] = useState<CreatorSection | null>(() =>
+    typeof window === 'undefined' ? null : parseCreatorHash(window.location.hash),
+  );
   const [authError, setAuthError] = useState<string | null>(null);
   const syncedUserRef = useRef<string | null>(null);
 
@@ -135,13 +144,33 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    try {
+      const ret = sessionStorage.getItem('vs_after_login');
+      if (ret) {
+        sessionStorage.removeItem('vs_after_login');
+        if (ret.startsWith('#/creator')) window.location.hash = ret;
+      }
+    } catch {
+      /* ignore */
+    }
+    const onHash = () => setCreatorSection(parseCreatorHash(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    onHash();
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
     let active = true;
 
     supabase.auth
       .getSession()
       .then(({ data }) => {
         if (!active) return;
+        setAuthReady(true);
         const user = data.session?.user ?? null;
         setAuthUser(user);
         if (user) {
@@ -150,6 +179,7 @@ export default function App() {
       })
       .catch(() => {
         // Keep localStorage fallback silently on network issues
+        if (active) setAuthReady(true);
       });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
@@ -430,6 +460,26 @@ export default function App() {
     profile: 'Profile',
   };
 
+  if (creatorSection) {
+    return (
+      <CreatorApp
+        section={creatorSection}
+        authUser={authUser}
+        authReady={authReady}
+        authBusy={authBusy}
+        authError={authError}
+        onGoogleSignIn={handleGoogleSignIn}
+        onSignOut={handleSignOut}
+        onNavigate={(s) => {
+          window.location.hash = creatorHash(s);
+        }}
+        onExit={() => {
+          window.location.hash = '';
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <Shell
@@ -590,9 +640,26 @@ export default function App() {
             onUpdateAvatar={handleUpdateAvatar}
             onChangeTheme={handleChangeTheme}
             onResetAllProgress={handleResetAllProgress}
+            isOwner={isOwnerUser(authUser)}
+            onOpenFeedback={() => setFeedbackOpen(true)}
+            onOpenCreator={() => {
+              window.location.hash = creatorHash('overview');
+            }}
           />
         )}
       </Shell>
+
+      {!inFocusSession && (
+        <button
+          type="button"
+          onClick={() => setFeedbackOpen(true)}
+          className="btn-tactile btn-mango fixed bottom-[92px] right-4 z-40 inline-flex h-[44px] items-center gap-2 px-4 text-[13.5px] shadow-lg lg:bottom-6 lg:right-6"
+        >
+          <span aria-hidden="true">💬</span>
+          <span>Send Feedback</span>
+        </button>
+      )}
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       <Toast message={toastMsg} />
     </>

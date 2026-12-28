@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>VocabStudio</title>
+<script>
+  // GitHub Pages serves this file for unknown paths. Send /creator links to the app's hash route.
+  var p = location.pathname.replace(/\/+$/, '');
+  if (/^\/creator(\/[a-z-]+)?$/.test(p)) location.replace('/#' + p);
+  else location.replace('/');
+</script></head><body></body></html>

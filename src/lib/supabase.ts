@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, type User } from '@supabase/supabase-js';
 import { StreakData } from '../types';
 
 export const SUPABASE_PROJECT_REF = 'hkgtojaobulpahmnzaik';
@@ -231,4 +231,125 @@ export async function pushRemoteStreak(
   } catch {
     return false;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Feedback + Creator dashboard data.
+// Public visitors can INSERT only. Reading/updating/deleting is allowed only for the
+// owner, enforced by Row Level Security in the database (see supabase/schema.sql).
+// ---------------------------------------------------------------------------
+export const OWNER_EMAIL = 'nazirovich2000@gmail.com';
+
+export type FeedbackCategory =
+  | 'general'
+  | 'suggestion'
+  | 'complaint'
+  | 'bug'
+  | 'feature'
+  | 'improvement'
+  | 'other';
+
+export const FEEDBACK_CATEGORIES: { id: FeedbackCategory; label: string }[] = [
+  { id: 'general', label: 'General feedback' },
+  { id: 'suggestion', label: 'Suggestion' },
+  { id: 'complaint', label: 'Complaint' },
+  { id: 'bug', label: 'Bug report' },
+  { id: 'feature', label: 'Feature request' },
+  { id: 'improvement', label: 'Website improvement idea' },
+  { id: 'other', label: 'Other' },
+];
+
+export function categoryLabel(id: string): string {
+  return FEEDBACK_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+}
+
+export interface FeedbackRow {
+  id: string;
+  created_at: string;
+  category: FeedbackCategory;
+  message: string;
+  name: string | null;
+  sender_email: string | null;
+  is_read: boolean;
+}
+
+export interface FeedbackStats {
+  total: number;
+  unread: number;
+  bug: number;
+  feature: number;
+}
+
+/** UI hint only. The real access check happens in the database. */
+export function isOwnerUser(user: User | null): boolean {
+  return Boolean(user?.email && user.email.toLowerCase() === OWNER_EMAIL);
+}
+
+export async function submitFeedback(input: {
+  category: FeedbackCategory;
+  message: string;
+  name: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: false, error: 'Feedback is not available right now.' };
+  const message = input.message.trim();
+  if (message.length < 3) return { ok: false, error: 'Please write a little more.' };
+  if (message.length > 2000) return { ok: false, error: 'Message is too long (max 2000 characters).' };
+  const { error } = await supabase.from('feedback').insert({
+    category: input.category,
+    message,
+    name: input.name.trim().slice(0, 80) || null,
+  });
+  if (error) {
+    if (String(error.message).includes('rate_limited')) {
+      return { ok: false, error: 'You are sending messages too quickly. Please try again in a few minutes.' };
+    }
+    return { ok: false, error: 'Could not send. Please try again in a moment.' };
+  }
+  return { ok: true };
+}
+
+export async function fetchFeedback(): Promise<{ rows: FeedbackRow[]; error?: string }> {
+  if (!supabase) return { rows: [], error: 'Not connected.' };
+  const { data, error } = await supabase
+    .from('feedback')
+    .select('id, created_at, category, message, name, sender_email, is_read')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) return { rows: [], error: 'Could not load messages.' };
+  return { rows: (data ?? []) as FeedbackRow[] };
+}
+
+export async function fetchFeedbackStats(): Promise<FeedbackStats | null> {
+  if (!supabase) return null;
+  const client = supabase;
+  const count = async (apply?: (q: any) => any): Promise<number> => {
+    let q: any = client.from('feedback').select('id', { count: 'exact', head: true });
+    if (apply) q = apply(q);
+    const { count: c, error } = await q;
+    if (error) throw error;
+    return c ?? 0;
+  };
+  try {
+    const [total, unread, bug, feature] = await Promise.all([
+      count(),
+      count((q) => q.eq('is_read', false)),
+      count((q) => q.eq('category', 'bug')),
+      count((q) => q.eq('category', 'feature')),
+    ]);
+    return { total, unread, bug, feature };
+  } catch {
+    return null;
+  }
+}
+
+export async function setFeedbackRead(id: string, isRead: boolean): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from('feedback').update({ is_read: isRead }).eq('id', id);
+  return !error;
+}
+
+export async function deleteFeedback(id: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from('feedback').delete().eq('id', id);
+  return !error;
 }

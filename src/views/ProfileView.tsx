@@ -48,6 +48,9 @@ interface ProfileViewProps {
   onUpdateAvatar: (dataUrl: string) => void;
   onChangeTheme: (theme: ThemeMode) => void;
   onResetAllProgress: () => void;
+  isOwner: boolean;
+  onOpenFeedback: () => void;
+  onOpenCreator: () => void;
 }
 
 export function ProfileView({
@@ -71,6 +74,9 @@ export function ProfileView({
   onUpdateAvatar,
   onChangeTheme,
   onResetAllProgress,
+  isOwner,
+  onOpenFeedback,
+  onOpenCreator,
 }: ProfileViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -329,6 +335,34 @@ export function ProfileView({
               </p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Feedback */}
+      <section className="sticker-card space-y-3 p-6">
+        <div className="space-y-0.5">
+          <h3 className="font-display text-[20px] font-extrabold text-[var(--text-primary)]">Feedback</h3>
+          <p className="text-[13.5px] text-[var(--text-secondary)]">
+            Share an idea, report a problem, or just say hi. Your message goes straight to the creator.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className="btn-tactile btn-mango inline-flex h-[42px] items-center px-5 text-[14px]"
+          >
+            💬 Send feedback
+          </button>
+          {isOwner && (
+            <button
+              type="button"
+              onClick={onOpenCreator}
+              className="btn-tactile btn-surface inline-flex h-[42px] items-center px-5 text-[14px]"
+            >
+              🛠️ Creator dashboard
+            </button>
+          )}
         </div>
       </section>
 

@@ -22,3 +22,10 @@ npm run dev                  # http://localhost:3000
 - Google Cloud → OAuth consent screen: set **Publishing status = In production** (otherwise only listed test users can sign in).
 - Supabase → Authentication → URL Configuration: Site URL `https://www.vocabstudio.live`; Redirect URLs: `https://www.vocabstudio.live/**` and `https://vocabstudio.live/**`.
 - Test on the live site, not inside the AI Studio preview (Google blocks sign-in inside embedded frames).
+
+## Creator dashboard (owner only)
+- Open `https://www.vocabstudio.live/creator` (also `/#/creator`). Sign in with the owner Google account `nazirovich2000@gmail.com`.
+- Sections: Overview, Messages (private inbox), Settings. Website Analytics, User Activity, Content Management and Reports are marked "Coming soon" and show no invented data.
+- Visitors send feedback with the floating **Send Feedback** button (no account needed). Messages are stored only in Supabase, never emailed.
+- Security: the database (Row Level Security in `supabase/schema.sql`) lets visitors INSERT only; only the verified owner email can read, update or delete. The page itself is static, so it shows nothing without the owner session.
+- To change the owner, edit `public.is_owner()` in `supabase/schema.sql` and `OWNER_EMAIL` in `src/lib/supabase.ts`.
