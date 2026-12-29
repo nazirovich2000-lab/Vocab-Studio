@@ -42,6 +42,14 @@ import { GamesView } from './views/GamesView';
 import { TasksView } from './views/TasksView';
 import { ProfileView } from './views/ProfileView';
 import { FeedbackModal } from './components/FeedbackModal';
+import { WelcomeView } from './views/WelcomeView';
+import {
+  ALLOW_GUEST_ACCESS,
+  ENTERED_KEY,
+  WelcomePage,
+  parseWelcomeHash,
+  welcomeHash,
+} from './lib/welcomeRoute';
 import { CreatorApp } from './creator/CreatorApp';
 import { CreatorSection, creatorHash, parseCreatorHash } from './lib/creatorRoute';
 
@@ -89,6 +97,10 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [welcomePage, setWelcomePage] = useState<WelcomePage | null>(() =>
+    typeof window === 'undefined' ? null : parseWelcomeHash(window.location.hash),
+  );
+  const [entered, setEntered] = useState<boolean>(() => LS.get<boolean>(ENTERED_KEY, false));
   const [creatorSection, setCreatorSection] = useState<CreatorSection | null>(() =>
     typeof window === 'undefined' ? null : parseCreatorHash(window.location.hash),
   );
@@ -144,6 +156,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!authUser) return;
+    LS.set(ENTERED_KEY, true);
+    setEntered(true);
+    if (parseWelcomeHash(window.location.hash) !== null) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setWelcomePage(null);
+    }
+  }, [authUser]);
+
+  useEffect(() => {
     try {
       const ret = sessionStorage.getItem('vs_after_login');
       if (ret) {
@@ -153,7 +175,10 @@ export default function App() {
     } catch {
       /* ignore */
     }
-    const onHash = () => setCreatorSection(parseCreatorHash(window.location.hash));
+    const onHash = () => {
+      setCreatorSection(parseCreatorHash(window.location.hash));
+      setWelcomePage(parseWelcomeHash(window.location.hash));
+    };
     window.addEventListener('hashchange', onHash);
     onHash();
     return () => window.removeEventListener('hashchange', onHash);
@@ -165,6 +190,7 @@ export default function App() {
       return;
     }
     let active = true;
+    const client = supabase;
 
     supabase.auth
       .getSession()
@@ -175,6 +201,20 @@ export default function App() {
         setAuthUser(user);
         if (user) {
           void syncStreakForUser(user);
+          // Ask the auth server whether this session is still valid (revoked / deleted users are signed out).
+          void client.auth
+            .getUser()
+            .then(({ error }) => {
+              if (!active || !error) return;
+              const status = (error as { status?: number }).status;
+              if (status === 401 || status === 403) {
+                void client.auth.signOut();
+                setAuthUser(null);
+              }
+            })
+            .catch(() => {
+              /* offline: keep the session, it will be checked next time */
+            });
         }
       })
       .catch(() => {
@@ -459,6 +499,36 @@ export default function App() {
     tasks: 'Tasks',
     profile: 'Profile',
   };
+
+  const needsWelcome =
+    !creatorSection && !authUser && (!ALLOW_GUEST_ACCESS || !entered || welcomePage !== null);
+  if (needsWelcome) {
+    if (!authReady) {
+      return (
+        <div className="flex min-h-screen items-center justify-center text-[14px] font-bold text-[var(--text-secondary)]">
+          Loading…
+        </div>
+      );
+    }
+    return (
+      <WelcomeView
+        page={welcomePage ?? 'landing'}
+        authBusy={authBusy}
+        authError={authError}
+        onGoogleSignIn={handleGoogleSignIn}
+        onNavigate={(p) => {
+          window.location.hash = welcomeHash(p);
+          window.scrollTo({ top: 0 });
+        }}
+        onContinueAsGuest={() => {
+          LS.set(ENTERED_KEY, true);
+          setEntered(true);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          setWelcomePage(null);
+        }}
+      />
+    );
+  }
 
   if (creatorSection) {
     return (

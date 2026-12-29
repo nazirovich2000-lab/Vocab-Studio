@@ -29,3 +29,8 @@ npm run dev                  # http://localhost:3000
 - Visitors send feedback with the floating **Send Feedback** button (no account needed). Messages are stored only in Supabase, never emailed.
 - Security: the database (Row Level Security in `supabase/schema.sql`) lets visitors INSERT only; only the verified owner email can read, update or delete. The page itself is static, so it shows nothing without the owner session.
 - To change the owner, edit `public.is_owner()` in `supabase/schema.sql` and `OWNER_EMAIL` in `src/lib/supabase.ts`.
+
+## Welcome page and sign-up
+- New visitors see the welcome page first (`#/welcome`), then **Get Started** opens registration (`#/register`) and **Sign In** opens `#/signin`. Both use the same Google sign-in (Supabase), so there is no second authentication system.
+- Signed-in users go straight to the app and never see the welcome or registration pages again. Sessions are re-checked with the auth server on load; revoked sessions are signed out.
+- `src/lib/welcomeRoute.ts`: set `ALLOW_GUEST_ACCESS = false` to require an account (hides "Continue without an account").
